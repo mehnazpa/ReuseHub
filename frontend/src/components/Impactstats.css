@@ -1,0 +1,66 @@
+
+.impact-section {
+  background: #ffffff;
+  padding: 30px 7%;
+}
+
+.impact-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  max-width: 1200px;
+  margin: auto;
+}
+
+.impact-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 18px;
+  border-right: 1px solid #e5ebe6;
+}
+
+.impact-card:last-child {
+  border-right: none;
+}
+
+.impact-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: #e5f1e8;
+  color: #176b50;
+}
+
+.impact-card h2 {
+  color: #173f32;
+  font-size: 24px;
+  margin: 0 0 5px;
+}
+
+.impact-card p {
+  color: #77817a;
+  font-size: 12px;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .impact-container {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .impact-card {
+    justify-content: flex-start;
+    border-right: none;
+    border-bottom: 1px solid #e5ebe6;
+  }
+
+  .impact-card:last-child {
+    border-bottom: none;
+  }
+}
