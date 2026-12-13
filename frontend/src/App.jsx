@@ -12,6 +12,8 @@ import Categories from "./components/Categories";
 import CTA from "./components/CTA";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import IndividualRegistration from "./pages/IndividualRegistration";
+import OrganizationRegistration from "./pages/OrganizationRegistration";
 
 import "./App.css";
 
@@ -37,6 +39,14 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route
+          path="/register/individual"
+          element={<IndividualRegistration />}
+        />
+        <Route
+          path="/register/organization"
+          element={<OrganizationRegistration />}
+        />
       </Routes>
 
       <Footer />

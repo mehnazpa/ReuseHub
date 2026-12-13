@@ -49,7 +49,7 @@ function Register() {
               requirements, receive contributions, and support communities.
             </p>
 
-            <Link to="/register/ngo" className="register-button">
+            <Link to="/register/organization" className="register-button">
               Register as NGO
               <ArrowRight size={18} />
             </Link>
