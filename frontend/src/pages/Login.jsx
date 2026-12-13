@@ -1,11 +1,81 @@
-
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+
+import { useAuth } from "../context/authContext";
+import { apiRequest } from "../utils/api";
 import "./Login.css";
 
 function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { applySession, initializing, restrictionMessage } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
+  const [values, setValues] = useState({ email: "", password: "" });
+  const [formStatus, setStatus] = useState(() =>
+    location.state && location.state.notice
+      ? { type: "success", message: location.state.notice }
+      : { type: "", message: "" }
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const status = restrictionMessage && formStatus.type !== "error"
+    ? { type: "warning", message: restrictionMessage }
+    : formStatus;
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setValues((current) => ({ ...current, [name]: value }));
+    setStatus({ type: "", message: "" });
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (submitting || initializing) {
+      return;
+    }
+
+    if (!values.email.trim() || !values.password) {
+      setStatus({
+        type: "error",
+        message: "Enter your email address and password.",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    setStatus({ type: "", message: "" });
+
+    try {
+      const data = await apiRequest("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: values.email,
+          password: values.password,
+        }),
+      });
+
+      applySession(data);
+
+      if (data.restricted) {
+        // Organizations awaiting verification or rejected can sign in, but the
+        // backend keeps their organization features locked. Surface the reason
+        // returned by the API instead of redirecting as if all is well.
+        setValues({ email: "", password: "" });
+        setShowPassword(false);
+        setSubmitting(false);
+        return;
+      }
+
+      navigate("/", { replace: true });
+    } catch (error) {
+      setStatus({ type: "error", message: error.message });
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="login-page">
@@ -30,37 +100,63 @@ function Login() {
             Sign in to manage your donations, requests, or NGO activities.
           </p>
 
-          <form>
-            <label>Email Address</label>
+          <form onSubmit={handleSubmit} noValidate>
+            <label htmlFor="email">Email Address</label>
             <input
+              id="email"
+              name="email"
               type="email"
+              value={values.email}
+              onChange={handleChange}
               placeholder="Enter your email address"
+              autoComplete="email"
               required
             />
 
             <div className="password-heading">
-              <label>Password</label>
+              <label htmlFor="password">Password</label>
               <Link to="/forgot-password">Forgot password?</Link>
             </div>
 
             <div className="password-input">
               <input
+                id="password"
+                name="password"
                 type={showPassword ? "text" : "password"}
+                value={values.password}
+                onChange={handleChange}
                 placeholder="Enter your password"
+                autoComplete="current-password"
                 required
               />
 
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
 
-            <button type="submit" className="login-submit">
-              Sign In
+            <button
+              type="submit"
+              className="login-submit"
+              disabled={submitting || initializing}
+            >
+              {submitting ? "Signing in..." : "Sign In"}
             </button>
+
+            {status.message ? (
+              <p
+                className={`login-status${
+                  status.type === "error" ? " login-status--error" : ""
+                }${status.type === "warning" ? " login-status--warning" : ""}`}
+                role={status.type === "error" ? "alert" : "status"}
+              >
+                {status.message}
+              </p>
+            ) : null}
           </form>
 
           <p className="register-link">

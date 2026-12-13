@@ -74,6 +74,35 @@
   background: #21785a;
 }
 
+.nav-user {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  color: #123d32;
+}
+
+.nav-logout {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.nav-auth-mobile {
+  display: none;
+}
+
+.nav-logout-link {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+
 .menu-toggle {
   display: none;
   background: none;
@@ -110,5 +139,25 @@
 
   .nav-buttons {
     display: none;
+  }
+
+  .nav-auth-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #e5ece8;
+  }
+
+  .nav-auth-mobile a,
+  .nav-auth-mobile .nav-logout-link {
+    color: #444f49;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .nav-auth-mobile .nav-user {
+    color: #123d32;
   }
 }

@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import FormField from "../components/FormField";
 import PasswordField from "../components/PasswordField";
 import RegistrationIntro from "../components/RegistrationIntro";
 import RegistrationTabs from "../components/RegistrationTabs";
+import { apiRequest, collectFieldErrors } from "../utils/api";
 import {
   MIN_PASSWORD_LENGTH,
   isEmail,
@@ -77,42 +79,61 @@ function validate(values) {
 }
 
 function IndividualRegistration() {
+  const navigate = useNavigate();
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState({ type: "", message: "" });
+  const [submitting, setSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
 
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => ({ ...current, [name]: "" }));
-    setStatus("");
+    setStatus({ type: "", message: "" });
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
-    const nextErrors = validate(values);
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0) {
-      setStatus("");
+    if (submitting) {
       return;
     }
 
-    // TODO: Send the registration payload to the backend.
-    // POST /api/auth/register/individual
-    //
-    // const response = await fetch("/api/auth/register/individual", {
-    //   method: "POST",
-    //   headers: { "Content-Type": "application/json" },
-    //   body: JSON.stringify(values),
-    // });
-    //
-    // On success, navigate the new member to /login.
-    setStatus(
-      "Your details look good. Account creation will be completed once the registration service is connected."
-    );
+    const nextErrors = validate(values);
+    setErrors(nextErrors);
+    setStatus({ type: "", message: "" });
+
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const data = await apiRequest("/auth/register/individual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+
+      navigate("/login", {
+        replace: true,
+        state: { notice: data.message },
+      });
+    } catch (error) {
+      const fieldErrors = collectFieldErrors(error, Object.keys(initialValues));
+
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors((current) => ({ ...current, ...fieldErrors }));
+      }
+
+      setStatus({
+        type: "error",
+        message: error.message,
+      });
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -270,14 +291,23 @@ function IndividualRegistration() {
             />
 
             <div className="reg-full reg-actions">
-              <button type="submit" className="reg-submit">
-                Create Individual Account
+              <button
+                type="submit"
+                className="reg-submit"
+                disabled={submitting}
+              >
+                {submitting ? "Creating account..." : "Create Individual Account"}
               </button>
             </div>
 
-            {status ? (
-              <p className="reg-form-status" role="status">
-                {status}
+            {status.message ? (
+              <p
+                className={`reg-form-status${
+                  status.type === "error" ? " reg-form-status--error" : ""
+                }`}
+                role={status.type === "error" ? "alert" : "status"}
+              >
+                {status.message}
               </p>
             ) : null}
           </form>

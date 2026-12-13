@@ -429,6 +429,11 @@
   outline-offset: 2px;
 }
 
+.reg-submit:disabled {
+  background: #6c8b7f;
+  cursor: not-allowed;
+}
+
 .reg-form-status {
   grid-column: 1 / -1;
   margin: 0;
@@ -439,6 +444,12 @@
   font-size: 13px;
   line-height: 19px;
   color: #1b6b47;
+}
+
+.reg-form-status--error {
+  border-color: #f0c7c7;
+  background: #fbeeee;
+  color: #a43434;
 }
 
 /* ---------- Responsive ---------- */
