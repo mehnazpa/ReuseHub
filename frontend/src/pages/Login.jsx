@@ -68,8 +68,11 @@ function Login() {
       }
 
       const requestedPath = location.state?.from;
+
       const destination =
-        requestedPath === "/donor/add-donation" ? requestedPath : "/";
+        requestedPath === "/donor/add-donation"
+          ? requestedPath
+          : "/donor/dashboard";
 
       if (data.user?.role === "individual") {
         navigate(destination, { replace: true });

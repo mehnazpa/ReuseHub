@@ -17,6 +17,7 @@ import IndividualRegistration from "./pages/IndividualRegistration";
 import OrganizationRegistration from "./pages/OrganizationRegistration";
 import AddDonation from "./pages/AddDonations";
 import BrowseDonations from "./pages/BrowseDonations";
+import IndividualDashboard from "./pages/IndividualDashboard";
 
 import "./App.css";
 
@@ -58,6 +59,11 @@ function AppContent() {
         <Route
           path="/register/organization"
           element={<OrganizationRegistration />}
+        />
+
+        <Route
+          path="/donor/dashboard"
+          element={<IndividualDashboard />}
         />
 
         <Route
