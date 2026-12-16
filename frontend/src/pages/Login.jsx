@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
@@ -14,18 +15,19 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [values, setValues] = useState({ email: "", password: "" });
   const [formStatus, setStatus] = useState(() =>
-    location.state && location.state.notice
+    location.state?.notice
       ? { type: "success", message: location.state.notice }
       : { type: "", message: "" }
   );
   const [submitting, setSubmitting] = useState(false);
-  const status = restrictionMessage && formStatus.type !== "error"
-    ? { type: "warning", message: restrictionMessage }
-    : formStatus;
+
+  const status =
+    restrictionMessage && formStatus.type !== "error"
+      ? { type: "warning", message: restrictionMessage }
+      : formStatus;
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-
     setValues((current) => ({ ...current, [name]: value }));
     setStatus({ type: "", message: "" });
   };
@@ -33,9 +35,7 @@ function Login() {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (submitting || initializing) {
-      return;
-    }
+    if (submitting || initializing) return;
 
     if (!values.email.trim() || !values.password) {
       setStatus({
@@ -61,16 +61,21 @@ function Login() {
       applySession(data);
 
       if (data.restricted) {
-        // Organizations awaiting verification or rejected can sign in, but the
-        // backend keeps their organization features locked. Surface the reason
-        // returned by the API instead of redirecting as if all is well.
         setValues({ email: "", password: "" });
         setShowPassword(false);
         setSubmitting(false);
         return;
       }
 
-      navigate("/", { replace: true });
+      const requestedPath = location.state?.from;
+      const destination =
+        requestedPath === "/donor/add-donation" ? requestedPath : "/";
+
+      if (data.user?.role === "individual") {
+        navigate(destination, { replace: true });
+      } else {
+        navigate("/", { replace: true });
+      }
     } catch (error) {
       setStatus({ type: "error", message: error.message });
       setSubmitting(false);
@@ -80,7 +85,6 @@ function Login() {
   return (
     <div className="login-page">
       <div className="login-container">
-
         <div className="login-image-section">
           <img
             src="https://images.unsplash.com/photo-1776057441567-ac16f7b9dd6f?q=80&w=1939&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D"
@@ -94,7 +98,6 @@ function Login() {
 
         <div className="login-form-section">
           <span className="login-small-title">Welcome Back</span>
-
           <h1>Welcome back</h1>
           <p className="login-description">
             Sign in to manage your donations, requests, or NGO activities.
@@ -129,7 +132,6 @@ function Login() {
                 autoComplete="current-password"
                 required
               />
-
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
@@ -151,7 +153,9 @@ function Login() {
               <p
                 className={`login-status${
                   status.type === "error" ? " login-status--error" : ""
-                }${status.type === "warning" ? " login-status--warning" : ""}`}
+                }${
+                  status.type === "warning" ? " login-status--warning" : ""
+                }`}
                 role={status.type === "error" ? "alert" : "status"}
               >
                 {status.message}
@@ -163,7 +167,6 @@ function Login() {
             New to ReUseHub? <Link to="/register">Create an account</Link>
           </p>
         </div>
-
       </div>
     </div>
   );

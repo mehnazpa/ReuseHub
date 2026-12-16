@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -10,7 +11,9 @@ const { corsOptions } = require("./config/cors");
 const { requireTrustedOrigin } = require("./middleware/csrfMiddleware");
 const { errorHandler, notFound } = require("./middleware/errorMiddleware");
 const { apiLimiter } = require("./middleware/rateLimiters");
+
 const authRoutes = require("./routes/authRoutes");
+const donationRoutes = require("./routes/donationRoutes");
 
 const app = express();
 
@@ -37,6 +40,7 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/donations", donationRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -1,14 +1,30 @@
+
 const { ApiError } = require("./errorMiddleware");
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_ALLOWED_PATTERN = /^\+?[0-9\s().-]+$/;
 const PIN_CODE_PATTERN = /^\d{4,10}$/;
 const REGISTRATION_NUMBER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s./-]{1,59}$/;
+
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_BYTES = 72;
 
-// These fields are owned by the server. If a client tries to set them, the
-// whole submission is rejected instead of silently ignoring the values.
+const DONATION_CATEGORIES = [
+  "Books",
+  "Clothing",
+  "Furniture",
+  "Electronics",
+  "Household",
+  "Other",
+];
+
+const DONATION_CONDITIONS = [
+  "New",
+  "Like New",
+  "Good",
+  "Fair",
+];
+
 const PRIVILEGED_FIELDS = [
   "role",
   "accountStatus",
@@ -93,7 +109,10 @@ function validateContactDetails(values, errors) {
 
   if (!values.phone) {
     errors.phone = "Enter your phone number.";
-  } else if (values.phone.length > 30 || !PHONE_ALLOWED_PATTERN.test(values.phone)) {
+  } else if (
+    values.phone.length > 30 ||
+    !PHONE_ALLOWED_PATTERN.test(values.phone)
+  ) {
     errors.phone = "Enter a valid phone number.";
   } else {
     const digits = digitCount(values.phone);
@@ -150,9 +169,7 @@ function validateIndividualValues(body) {
     errors.state = "State must be 100 characters or fewer.";
   }
 
-  if (!values.pinCode) {
-    errors.pinCode = "Enter your PIN code.";
-  } else if (!PIN_CODE_PATTERN.test(values.pinCode)) {
+  if (!PIN_CODE_PATTERN.test(values.pinCode)) {
     errors.pinCode = "Enter a valid PIN code.";
   }
 
@@ -184,7 +201,8 @@ function validateOrganizationValues(body, file) {
   if (!values.organizationName) {
     errors.organizationName = "Enter your organization name.";
   } else if (values.organizationName.length > 200) {
-    errors.organizationName = "Organization name must be 200 characters or fewer.";
+    errors.organizationName =
+      "Organization name must be 200 characters or fewer.";
   }
 
   validateContactDetails(values, errors);
@@ -203,7 +221,8 @@ function validateOrganizationValues(body, file) {
   }
 
   if (values.contactPerson.length > 120) {
-    errors.contactPerson = "Contact person must be 120 characters or fewer.";
+    errors.contactPerson =
+      "Contact person must be 120 characters or fewer.";
   }
 
   if (!file) {
@@ -241,6 +260,170 @@ function validateLoginValues(body) {
   return values;
 }
 
+// DONATION VALIDATION
+
+function validateDonationValues(body) {
+  const errors = {};
+
+  // Parse bundle items sent through FormData.
+  let bundleItems = body.bundleItems || [];
+
+  if (typeof bundleItems === "string") {
+    try {
+      bundleItems = JSON.parse(bundleItems);
+    } catch {
+      bundleItems = null;
+    }
+  }
+
+  const values = {
+    itemName: asText(body.itemName),
+    category: asText(body.category),
+    condition: asText(body.condition),
+    description: asText(body.description),
+    quantity: Number(body.quantity),
+    availability: asText(body.availability),
+    contactName: asText(body.contactName),
+    phone: asText(body.phone),
+    address: asText(body.address),
+    landmark: asText(body.landmark),
+    area: asText(body.area),
+    city: asText(body.city),
+    state: asText(body.state),
+    pinCode: asText(body.pinCode),
+    isBundle: body.isBundle === true || body.isBundle === "true",
+    bundleName: asText(body.bundleName),
+    bundleItems,
+    photos: [],
+  };
+
+  if (!values.itemName || values.itemName.length > 200) {
+    errors.itemName = "Enter an item name (maximum 200 characters).";
+  }
+
+  if (!DONATION_CATEGORIES.includes(values.category)) {
+    errors.category = "Select a valid category.";
+  }
+
+  if (!DONATION_CONDITIONS.includes(values.condition)) {
+    errors.condition = "Select a valid condition.";
+  }
+
+  if (!values.description || values.description.length > 1000) {
+    errors.description =
+      "Enter a description (maximum 1000 characters).";
+  }
+
+  if (!Number.isInteger(values.quantity) || values.quantity < 1) {
+    errors.quantity = "Quantity must be a whole number of at least 1.";
+  }
+
+  if (
+    !["Available now", "Available from a later date"].includes(
+      values.availability
+    )
+  ) {
+    errors.availability = "Select a valid availability.";
+  }
+
+  if (!values.contactName || values.contactName.length > 120) {
+    errors.contactName = "Enter a valid contact name.";
+  }
+
+  if (
+    !values.phone ||
+    values.phone.length > 30 ||
+    !PHONE_ALLOWED_PATTERN.test(values.phone) ||
+    digitCount(values.phone) < 7 ||
+    digitCount(values.phone) > 15
+  ) {
+    errors.phone = "Enter a valid phone number.";
+  }
+
+  if (!values.address || values.address.length > 300) {
+    errors.address = "Enter a valid pickup address.";
+  }
+
+  if (values.landmark.length > 200) {
+    errors.landmark = "Landmark must be 200 characters or fewer.";
+  }
+
+  if (values.area.length > 100) {
+    errors.area = "Area must be 100 characters or fewer.";
+  }
+
+  if (!values.city || values.city.length > 100) {
+    errors.city = "Enter a valid city.";
+  }
+
+  if (!values.state || values.state.length > 100) {
+    errors.state = "Enter a valid state.";
+  }
+
+  if (!PIN_CODE_PATTERN.test(values.pinCode)) {
+    errors.pinCode = "Enter a valid PIN code.";
+  }
+
+  if (values.isBundle) {
+    if (!values.bundleName || values.bundleName.length > 200) {
+      errors.bundleName = "Enter a valid bundle name.";
+    }
+
+    if (
+      !Array.isArray(values.bundleItems) ||
+      values.bundleItems.length === 0
+    ) {
+      errors.bundleItems = "Add at least one bundle item.";
+    } else {
+      values.bundleItems = values.bundleItems.map((item, index) => {
+        const name = asText(item?.name);
+        const quantity = Number(item?.quantity);
+
+        if (!name || name.length > 200) {
+          errors[`bundleItems.${index}.name`] =
+            "Enter a valid bundle item name.";
+        }
+
+        if (!Number.isInteger(quantity) || quantity < 1) {
+          errors[`bundleItems.${index}.quantity`] =
+            "Bundle quantity must be at least 1.";
+        }
+
+        return { name, quantity };
+      });
+    }
+  } else {
+    values.bundleName = "";
+    values.bundleItems = [];
+  }
+
+  throwIfErrors(errors);
+
+  return {
+    ...values,
+    pickupDetails: {
+      phone: values.phone,
+      address: values.address,
+      landmark: values.landmark,
+      area: values.area,
+      city: values.city,
+      state: values.state,
+      pinCode: values.pinCode,
+    },
+  };
+}
+
+function validateDonation(req, res, next) {
+  try {
+    req.validated = validateDonationValues(req.body || {});
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+// MIDDLEWARE FUNCTIONS
+
 function validateIndividualRegistration(req, res, next) {
   try {
     req.validated = validateIndividualValues(req.body || {});
@@ -277,4 +460,7 @@ module.exports = {
   validateIndividualRegistration,
   validateOrganizationRegistration,
   validateLogin,
+  validateDonationValues,
+  validateDonation,
+  DONATION_CATEGORIES,
 };

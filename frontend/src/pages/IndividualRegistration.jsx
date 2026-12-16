@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -119,10 +120,16 @@ function IndividualRegistration() {
 
       navigate("/login", {
         replace: true,
-        state: { notice: data.message },
+        state: {
+          notice: data.message,
+          from: "/donor/add-donation",
+        },
       });
     } catch (error) {
-      const fieldErrors = collectFieldErrors(error, Object.keys(initialValues));
+      const fieldErrors = collectFieldErrors(
+        error,
+        Object.keys(initialValues)
+      );
 
       if (Object.keys(fieldErrors).length > 0) {
         setErrors((current) => ({ ...current, ...fieldErrors }));
@@ -132,6 +139,7 @@ function IndividualRegistration() {
         type: "error",
         message: error.message,
       });
+
       setSubmitting(false);
     }
   };
@@ -285,7 +293,7 @@ function IndividualRegistration() {
               label="Confirm Password"
               value={values.confirmPassword}
               onChange={handleChange}
-              placeholder="Re-enter password"
+              placeholder="Re-enter your password"
               autoComplete="new-password"
               error={errors.confirmPassword}
             />
